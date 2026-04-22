@@ -1,0 +1,23 @@
+# Secrets
+.env
+*.env
+
+# Python
+__pycache__/
+*.pyc
+venv/
+
+# Models / large files
+*.onnx
+*.pt
+stove_model_package/
+
+# System
+.DS_Store
+Thumbs.db
+
+# Tools
+ngrok.exe
+
+# App
+uploads/

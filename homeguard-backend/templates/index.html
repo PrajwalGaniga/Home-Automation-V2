@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HomeGuard AI — Demo Control Panel</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0a0e1a; color: #f1f5f9; font-family: 'Inter', 'Segoe UI', sans-serif; min-height: 100vh; }
+
+  header {
+    background: linear-gradient(135deg, #6c63ff 0%, #9d4edd 50%, #6c63ff 100%);
+    background-size: 200% 200%;
+    animation: gradientShift 4s ease infinite;
+    padding: 18px 32px;
+    display: flex; align-items: center; gap: 14px;
+    box-shadow: 0 4px 20px rgba(108,99,255,0.3);
+  }
+  @keyframes gradientShift { 0%,100%{background-position:0% 50%} 50%{background-position:100% 50%} }
+  header h1 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; }
+  header span { font-size: .85rem; opacity: .75; }
+  .badge { background: rgba(255,255,255,.15); backdrop-filter: blur(8px); border-radius: 20px; padding: 6px 14px; font-size: .8rem; font-weight: 600; }
+
+  .container { display: grid; grid-template-columns: 380px 1fr; gap: 20px; padding: 24px; max-width: 1500px; margin: 0 auto; }
+  @media (max-width: 900px) { .container { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: linear-gradient(145deg, #141927, #1a1f35);
+    border: 1px solid rgba(108,99,255,0.15);
+    border-radius: 16px;
+    padding: 22px;
+    transition: border-color 0.3s;
+  }
+  .panel:hover { border-color: rgba(108,99,255,0.35); }
+
+  h2 { font-size: .85rem; font-weight: 700; color: #a5b4fc; margin-bottom: 16px; text-transform: uppercase; letter-spacing: .12em; }
+
+  /* Scenario buttons */
+  .scenario-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+  .scenario-btn {
+    background: #1e2d45; border: 2px solid #1e2d45; border-radius: 14px;
+    padding: 16px 8px; text-align: center; cursor: pointer; transition: all .25s ease;
+  }
+  .scenario-btn:hover { border-color: #6c63ff; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(108,99,255,0.2); }
+  .scenario-btn.active { border-color: #6c63ff; background: linear-gradient(145deg, #1a1f35, #252b4a); box-shadow: 0 0 20px rgba(108,99,255,0.15); }
+  .scenario-btn .icon { font-size: 2rem; }
+  .scenario-btn .name { font-size: .8rem; margin-top: 6px; font-weight: 700; }
+
+  /* Upload zone */
+  .upload-zone {
+    border: 2px dashed rgba(108,99,255,0.4);
+    border-radius: 14px;
+    padding: 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all .3s;
+    background: rgba(108,99,255,0.05);
+    margin-bottom: 12px;
+  }
+  .upload-zone:hover { border-color: #6c63ff; background: rgba(108,99,255,0.1); }
+  .upload-zone.dragover { border-color: #34c759; background: rgba(52,199,89,0.1); }
+  .upload-zone .upload-icon { font-size: 2.5rem; margin-bottom: 8px; }
+  .upload-zone .upload-text { font-size: .85rem; color: #94a3b8; }
+  .upload-zone .upload-text strong { color: #a5b4fc; }
+
+  #fileInput { display: none; }
+
+  .btn-primary {
+    width: 100%; border: none; border-radius: 12px; padding: 14px;
+    color: #fff; font-weight: 700; font-size: 1rem; cursor: pointer;
+    background: linear-gradient(135deg, #6c63ff, #9d4edd);
+    transition: all .3s; margin-top: 8px;
+    box-shadow: 0 4px 12px rgba(108,99,255,0.3);
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(108,99,255,0.4); }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .btn-danger {
+    width: 100%; border: none; border-radius: 12px; padding: 14px;
+    color: #fff; font-weight: 700; font-size: 1rem; cursor: pointer;
+    background: linear-gradient(135deg, #ff4b4b, #ff6b6b);
+    transition: all .3s; margin-top: 8px;
+    box-shadow: 0 4px 12px rgba(255,75,75,0.3);
+  }
+  .btn-danger:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(255,75,75,0.4); }
+
+  /* Stream box */
+  .stream-box {
+    background: #000; border-radius: 16px; overflow: hidden;
+    aspect-ratio: 4/3; display: flex; align-items: center; justify-content: center;
+    position: relative; border: 1px solid rgba(108,99,255,0.2);
+  }
+  .stream-box img { width: 100%; height: 100%; object-fit: cover; }
+  .stream-placeholder { color: #334155; font-size: 1rem; text-align: center; }
+
+  .live-badge {
+    position: absolute; top: 14px; left: 14px;
+    background: rgba(0,0,0,.75); backdrop-filter: blur(8px);
+    border-radius: 10px; padding: 6px 14px;
+    font-size: .8rem; font-weight: 700;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .dot { width: 8px; height: 8px; background: #ff4b4b; border-radius: 50%; animation: pulse 1.2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+  .scenario-badge {
+    position: absolute; top: 14px; right: 14px;
+    background: rgba(108,99,255,0.85); backdrop-filter: blur(8px);
+    border-radius: 10px; padding: 6px 14px;
+    font-size: .8rem; font-weight: 700;
+  }
+
+  /* Progress bar */
+  .progress-container { margin-top: 12px; display: none; }
+  .progress-bar-bg { background: #1e2d45; border-radius: 8px; height: 8px; overflow: hidden; }
+  .progress-bar { height: 100%; background: linear-gradient(90deg, #6c63ff, #9d4edd); border-radius: 8px; transition: width 0.5s; }
+  .progress-label { font-size: .8rem; color: #94a3b8; margin-top: 6px; text-align: center; }
+
+  /* Status indicator */
+  .status-container { margin-top: 16px; }
+  .status-msg {
+    padding: 14px 18px; border-radius: 12px; font-size: .85rem; font-weight: 600;
+    display: flex; align-items: center; gap: 10px;
+    animation: fadeIn 0.3s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+  .status-msg.info { background: rgba(108,99,255,0.15); border: 1px solid rgba(108,99,255,0.3); color: #a5b4fc; }
+  .status-msg.success { background: rgba(52,199,89,0.15); border: 1px solid rgba(52,199,89,0.3); color: #34c759; }
+  .status-msg.alert { background: rgba(255,75,75,0.15); border: 1px solid rgba(255,75,75,0.3); color: #ff4b4b; }
+
+  /* Alerts list */
+  .alerts-list { margin-top: 12px; max-height: 300px; overflow-y: auto; }
+  .alerts-list::-webkit-scrollbar { width: 4px; }
+  .alerts-list::-webkit-scrollbar-thumb { background: #6c63ff; border-radius: 4px; }
+
+  .alert-item {
+    border-radius: 12px; padding: 14px 16px; margin-bottom: 8px;
+    display: flex; align-items: center; gap: 12px;
+    transition: all .2s; animation: slideIn 0.3s ease;
+  }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: translateX(0); } }
+  .alert-item.stove { border: 1px solid #ff6b00; background: linear-gradient(145deg, #1a1200, #1a1500); }
+  .alert-item.fall  { border: 1px solid #ff4b4b; background: linear-gradient(145deg, #1a0a0a, #1a0f0f); }
+  .alert-item.door  { border: 1px solid #6c63ff; background: linear-gradient(145deg, #0e0e25, #12123a); }
+  .alert-item .ico { font-size: 1.5rem; }
+  .alert-item .info { flex: 1; }
+  .alert-item .lbl { font-size: .85rem; font-weight: 700; }
+  .alert-item .time { font-size: .73rem; color: #64748b; margin-top: 3px; }
+  .alert-item .actions { display: flex; gap: 6px; align-items: center; }
+  .sev { font-size: .73rem; font-weight: 800; padding: 3px 10px; border-radius: 8px; }
+  .sev-3 { background: #ff6b0022; color: #ff6b00; }
+  .sev-4 { background: #ff950022; color: #ff9500; }
+  .sev-5 { background: #ff4b4b22; color: #ff4b4b; }
+
+  .ack-btn {
+    background: transparent; border: 1px solid #34c759; color: #34c759;
+    border-radius: 8px; padding: 5px 12px; font-size: .75rem; font-weight: 700;
+    cursor: pointer; transition: all .2s;
+  }
+  .ack-btn:hover { background: #34c75920; }
+
+  /* Members */
+  .members { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
+  .member {
+    display: flex; align-items: center; gap: 12px;
+    background: rgba(15,21,37,0.8); border-radius: 12px; padding: 12px 14px;
+    border: 1px solid rgba(108,99,255,0.1);
+  }
+  .member .avatar {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: linear-gradient(135deg, #6c63ff, #9d4edd);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 1rem;
+  }
+  .member .info .name { font-size: .9rem; font-weight: 700; }
+  .member .info .role { font-size: .75rem; color: #64748b; }
+
+  .status-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .status-chip {
+    background: rgba(30,45,69,0.8); border-radius: 20px;
+    padding: 5px 14px; font-size: .78rem; font-weight: 700;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .green { color: #34c759; } .amber { color: #ff9500; } .red { color: #ff4b4b; }
+
+  /* File name display */
+  .file-name {
+    font-size: .82rem; color: #a5b4fc; padding: 8px 14px;
+    background: rgba(108,99,255,0.1); border-radius: 10px;
+    margin-bottom: 10px; display: none;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+
+  /* How it works */
+  .how-item { margin-bottom: 14px; }
+  .how-item strong { color: #a5b4fc; }
+  .how-item p { font-size: .82rem; color: #64748b; line-height: 1.6; margin-top: 4px; }
+
+  .call-info {
+    margin-top: 14px; padding: 14px; border-radius: 12px;
+    background: rgba(255,149,0,0.1); border: 1px solid rgba(255,149,0,0.3);
+    font-size: .82rem; color: #ff9500; line-height: 1.6;
+  }
+</style>
+</head>
+<body>
+<header>
+  <span style="font-size:2rem">🛡️</span>
+  <div>
+    <h1>HomeGuard AI — Demo Control Panel</h1>
+    <span>{{ household.name }} &nbsp;|&nbsp; Live Demo Mode</span>
+  </div>
+  <div style="margin-left:auto" class="badge">🟢 LIVE</div>
+</header>
+
+<div class="container">
+  <!-- LEFT PANEL: Controls -->
+  <div>
+    <div class="panel">
+      <h2>① Select Scenario</h2>
+      <div class="scenario-grid">
+        <div class="scenario-btn active" onclick="selectScenario('stove',this)" id="btn-stove">
+          <div class="icon">🔥</div><div class="name">StoveWatch</div>
+        </div>
+        <div class="scenario-btn" onclick="selectScenario('fall',this)" id="btn-fall">
+          <div class="icon">🚶</div><div class="name">FallGuard</div>
+        </div>
+        <div class="scenario-btn" onclick="selectScenario('door',this)" id="btn-door">
+          <div class="icon">🚪</div><div class="name">DoorSentry</div>
+        </div>
+      </div>
+
+      <h2>② Upload Demo Video</h2>
+      <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+        <div class="upload-icon">📁</div>
+        <div class="upload-text">
+          <strong>Click to select a video</strong><br>
+          or drag & drop here<br>
+          <span style="font-size:.75rem;color:#475569">Supports MP4, AVI, MOV</span>
+        </div>
+      </div>
+      <input type="file" id="fileInput" accept="video/*" onchange="onFileSelected(this)">
+      <div class="file-name" id="fileName"></div>
+
+      <div class="progress-container" id="progressContainer">
+        <div class="progress-bar-bg"><div class="progress-bar" id="progressBar" style="width:0%"></div></div>
+        <div class="progress-label" id="progressLabel">Uploading...</div>
+      </div>
+
+      <button class="btn-primary" id="uploadBtn" onclick="uploadAndStream()" disabled>
+        ▶ Upload & Start Detection
+      </button>
+
+      <button class="btn-danger" onclick="triggerManual()" style="margin-top:8px">
+        ⚡ Manual Trigger (Instant Alert + Call)
+      </button>
+
+      <div class="status-container" id="statusContainer"></div>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <h2>Household Members</h2>
+      <div class="members">
+        {% for m in household.members %}
+        <div class="member">
+          <div class="avatar">{{ m.name[0] }}</div>
+          <div class="info">
+            <div class="name">{{ m.name }}</div>
+            <div class="role">{{ m.role }} &nbsp;·&nbsp; {{ m.phone }}</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="status-row">
+        <div class="status-chip green">● StoveWatch</div>
+        <div class="status-chip green">● FallGuard</div>
+        <div class="status-chip green">● DoorSentry</div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <h2>Live Alerts</h2>
+      <div class="alerts-list" id="alertsList">
+        <div style="color:#334155;text-align:center;padding:20px">Waiting for detection...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL: Stream + Info -->
+  <div>
+    <div class="panel">
+      <h2>AI Detection Feed</h2>
+      <div class="stream-box" id="streamBox">
+        <img id="streamImg" src="" alt="" style="display:none" onerror="this.style.display='none'">
+        <div class="stream-placeholder" id="streamPlaceholder">
+          <div style="font-size:3.5rem;margin-bottom:12px">🎬</div>
+          <div style="font-size:1.1rem;font-weight:600;margin-bottom:6px">Upload a Video to Begin</div>
+          <div style="font-size:.85rem">Select a scenario → Upload video → Watch AI detect in real-time</div>
+        </div>
+        <div class="live-badge" id="liveBadge" style="display:none">
+          <div class="dot"></div> DETECTING
+        </div>
+        <div class="scenario-badge" id="scenarioBadge" style="display:none"></div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <h2>How This Demo Works</h2>
+      <div class="how-item">
+        <strong>🔥 StoveWatch</strong>
+        <p>Upload a stove/kitchen video → YOLOv8 detects stove state. If stove is ON with no person nearby → fire alert + SMS + voice call to guardian.</p>
+      </div>
+      <div class="how-item">
+        <strong>🚶 FallGuard</strong>
+        <p>Upload an elderly fall video → MoveNet extracts 17 keypoints, Keras classifier confirms fall with 94%+ confidence → emergency call triggered.</p>
+      </div>
+      <div class="how-item">
+        <strong>🚪 DoorSentry</strong>
+        <p>Upload a door/entry video → DeepFace (FaceNet + MTCNN) checks against known faces. Unknown person → security alert + call.</p>
+      </div>
+      <div class="call-info">
+        📱 <strong>SMS alerts →</strong> Prajwal (+919110687983) + Muktha (+917338532833)<br>
+        📞 <strong>Voice call →</strong> +917338532833 (immediate, with press-1-to-acknowledge)
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentScenario = 'stove';
+let selectedFile = null;
+let ws;
+const icons = { stove:'🔥', fall:'🚶', door:'🚪' };
+const scenarioNames = { stove: 'StoveWatch', fall: 'FallGuard', door: 'DoorSentry' };
+
+function selectScenario(name, el) {
+  currentScenario = name;
+  document.querySelectorAll('.scenario-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  showStatus(`Selected: ${scenarioNames[name]}`, 'info');
+}
+
+function onFileSelected(input) {
+  if (input.files.length > 0) {
+    selectedFile = input.files[0];
+    const fn = document.getElementById('fileName');
+    fn.textContent = `📹 ${selectedFile.name} (${(selectedFile.size/1024/1024).toFixed(1)}MB)`;
+    fn.style.display = 'block';
+    document.getElementById('uploadBtn').disabled = false;
+    showStatus(`Video ready: ${selectedFile.name}`, 'info');
+  }
+}
+
+// Drag & drop
+const uploadZone = document.getElementById('uploadZone');
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadZone.classList.remove('dragover');
+  if (e.dataTransfer.files.length > 0) {
+    document.getElementById('fileInput').files = e.dataTransfer.files;
+    onFileSelected(document.getElementById('fileInput'));
+  }
+});
+
+async function uploadAndStream() {
+  if (!selectedFile) return;
+
+  const btn = document.getElementById('uploadBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Uploading...';
+
+  const progressContainer = document.getElementById('progressContainer');
+  const progressBar = document.getElementById('progressBar');
+  const progressLabel = document.getElementById('progressLabel');
+  progressContainer.style.display = 'block';
+
+  const formData = new FormData();
+  formData.append('scenario', currentScenario);
+  formData.append('file', selectedFile);
+
+  try {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/demo/upload', true);
+
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) {
+        const pct = Math.round((e.loaded / e.total) * 100);
+        progressBar.style.width = pct + '%';
+        progressLabel.textContent = `Uploading... ${pct}%`;
+      }
+    };
+
+    xhr.onload = () => {
+      if (xhr.status === 200) {
+        const data = JSON.parse(xhr.responseText);
+        progressBar.style.width = '100%';
+        progressLabel.textContent = 'Upload complete! Starting detection...';
+
+        setTimeout(() => {
+          // Start streaming the uploaded video with detection
+          const img = document.getElementById('streamImg');
+          img.src = data.stream_url + '?t=' + Date.now();
+          img.style.display = 'block';
+          document.getElementById('streamPlaceholder').style.display = 'none';
+          document.getElementById('liveBadge').style.display = 'flex';
+
+          const badge = document.getElementById('scenarioBadge');
+          badge.style.display = 'block';
+          badge.textContent = `${icons[currentScenario]} ${scenarioNames[currentScenario]}`;
+
+          progressContainer.style.display = 'none';
+          btn.textContent = '▶ Upload & Start Detection';
+          btn.disabled = false;
+
+          showStatus(`AI Detection active: ${scenarioNames[currentScenario]} — Alert will fire in ~3 seconds`, 'success');
+        }, 500);
+      }
+    };
+
+    xhr.onerror = () => {
+      showStatus('Upload failed! Check server connection.', 'alert');
+      btn.textContent = '▶ Upload & Start Detection';
+      btn.disabled = false;
+    };
+
+    xhr.send(formData);
+  } catch (err) {
+    showStatus('Error: ' + err.message, 'alert');
+    btn.textContent = '▶ Upload & Start Detection';
+    btn.disabled = false;
+  }
+}
+
+async function triggerManual() {
+  showStatus(`⚡ Firing ${scenarioNames[currentScenario]} alert + SMS + Call to +917338532833...`, 'alert');
+  try {
+    const res = await fetch(`/demo/trigger?scenario=${currentScenario}`, { method: 'POST' });
+    const data = await res.json();
+    showStatus(`✅ ${data.message}`, 'success');
+  } catch (err) {
+    showStatus('Trigger failed: ' + err.message, 'alert');
+  }
+}
+
+function showStatus(msg, type) {
+  const container = document.getElementById('statusContainer');
+  container.innerHTML = `<div class="status-msg ${type}">${msg}</div>`;
+  // Auto-hide after 8s
+  setTimeout(() => { if (container.firstChild) container.firstChild.style.opacity = '0.5'; }, 8000);
+}
+
+function connectWS() {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${proto}://${location.host}/ws/alerts`);
+  ws.onmessage = e => {
+    const a = JSON.parse(e.data);
+    if (a.type === 'ack') return; // Skip ack messages
+    addAlert(a);
+    showStatus(`🚨 ALERT: ${a.label}`, 'alert');
+  };
+  ws.onclose = () => setTimeout(connectWS, 3000);
+  ws.onerror = () => setTimeout(connectWS, 3000);
+}
+
+function addAlert(a) {
+  const list = document.getElementById('alertsList');
+  const empty = list.querySelector('div[style]');
+  if (empty) empty.remove();
+  const t = new Date(a.triggered_at || Date.now()).toLocaleTimeString();
+  const div = document.createElement('div');
+  div.className = `alert-item ${a.module}`;
+  div.innerHTML = `
+    <div class="ico">${icons[a.module]||'⚠️'}</div>
+    <div class="info">
+      <div class="lbl">${a.label}</div>
+      <div class="time">${t} — SMS + Call sent</div>
+    </div>
+    <div class="actions">
+      <span class="sev sev-${a.severity}">SEV ${a.severity}</span>
+      <button class="ack-btn" onclick="ackAlert('${a.id}',this)">ACK</button>
+    </div>
+  `;
+  list.insertBefore(div, list.firstChild);
+}
+
+function ackAlert(id, btn) {
+  fetch(`/api/alerts/${id}/acknowledge`, {method:'POST'})
+    .then(() => { btn.textContent='✓'; btn.disabled=true; btn.style.borderColor='#34c759'; });
+}
+
+// Load existing alerts on page load
+fetch('/api/alerts')
+  .then(r => r.json())
+  .then(alerts => alerts.forEach(a => addAlert(a)));
+
+connectWS();
+</script>
+</body>
+</html>

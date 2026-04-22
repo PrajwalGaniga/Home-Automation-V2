@@ -1,0 +1,16 @@
+fastapi==0.115.0
+uvicorn[standard]==0.30.6
+motor==3.4.0
+pymongo==4.8.0
+python-dotenv==1.0.1
+twilio==9.2.3
+opencv-python==4.10.0.84
+numpy==1.26.4
+ultralytics==8.2.87
+tensorflow==2.17.0
+tensorflow-hub==0.16.1
+deepface==0.0.93
+scipy==1.13.1
+jinja2==3.1.4
+python-multipart==0.0.9
+aiofiles==23.2.1
